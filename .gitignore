@@ -1,0 +1,14 @@
+# Ignore Python virtual environment
+venv/
+
+# Ignore compiled Python files
+_pycache_/
+
+# Ignore VSCode settings
+.vscode/
+
+# Ignore Django database
+db.sqlite3
+
+# Ignore environment files
+*.env
