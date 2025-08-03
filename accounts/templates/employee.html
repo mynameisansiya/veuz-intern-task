@@ -1,106 +1,199 @@
 {% load static %}
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Employee Manager</title>
-    <link rel="stylesheet" type="text/css" href="{% static 'css/style.css' %}">
+  <meta charset="UTF-8">
+  <title>Employee Management</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <style>
+    .top-buttons {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .top-buttons button {
+      padding: 10px 15px;
+      border: none;
+      background-color: #3498db;
+      color: white;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .top-buttons button:hover {
+      background-color: #2980b9;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 8px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+
+    #employee-form {
+      display: none;
+      margin-bottom: 30px;
+      background: #f9f9f9;
+      padding: 20px;
+      border-radius: 6px;
+    }
+
+    #employeeTable th {
+      background-color: #4a90e2;
+      color: white;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: #fff;
+      margin-top: 20px;
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    button.delete-btn {
+      background-color: #e74c3c;
+    }
+
+    button.delete-btn:hover {
+      background-color: #c0392b;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f0f4ff;
+      padding: 30px;
+    }
+  </style>
 </head>
 <body>
-    <div class="form-container">
-        <h2>Create Employee</h2>
-        <form id="employee-form">
-            <input type="text" id="name" placeholder="Name" required><br>
-            <input type="email" id="email" placeholder="Email" required><br>
-            <input type="text" id="role" placeholder="Role" required><br>
-            <input type="number" id="salary" placeholder="Salary" required><br>
-            <button type="submit">Add Employee</button>
-        </form>
+  <h2>Employee Management</h2>
 
-        <h2>Employee List</h2>
-        <button onclick="toggleList()">Show/Hide List</button>
-        <ul id="employee-list"></ul>
+  <div class="top-buttons">
+    <button onclick="showForm()">Add Employee</button>
+    <button onclick="loadEmployees()">Show List</button>
+    <button onclick="logout()">Logout</button>
+  </div>
 
-        <button onclick="logout()">Logout</button>
+  <div id="employee-form">
+    <h3>Add New Employee</h3>
+    <div class="form-group">
+      <input type="text" id="name" placeholder="Name">
     </div>
+    <div class="form-group">
+      <input type="email" id="email" placeholder="Email">
+    </div>
+    <div class="form-group">
+      <input type="text" id="role" placeholder="Role">
+    </div>
+    <div class="form-group">
+      <input type="number" id="salary" placeholder="Salary">
+    </div>
+    <button onclick="addEmployee()">Submit</button>
+  </div>
 
-    <script>
-        const token = localStorage.getItem('access'); // ✅ Get token from localStorage
+  <input type="text" id="searchBox" placeholder="Search employees..." onkeyup="filterEmployees()" />
 
-        // ✅ Submit employee form
-        document.getElementById('employee-form').addEventListener('submit', async function(e) {
-            e.preventDefault();
+  <table id="employeeTable">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Salary</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
 
-            const res = await fetch('http://127.0.0.1:8000/api/employees/', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify({
-                    name: document.getElementById('name').value,
-                    email: document.getElementById('email').value,
-                    role: document.getElementById('role').value,
-                    salary: document.getElementById('salary').value
-                })
-            });
+  <script>
+    let employees = [];
 
-            const data = await res.json();
+    function showForm() {
+      document.getElementById('employee-form').style.display = 'block';
+    }
 
-            if (res.ok) {
-                alert('Employee added successfully!');
-                loadEmployees(); // Refresh list
-            } else {
-                alert('Error: ' + JSON.stringify(data));
-            }
+    function loadEmployees() {
+      fetch('/api/employees/')
+        .then(res => res.json())
+        .then(data => {
+          employees = data;
+          renderTable(data);
         });
+    }
 
-        // ✅ Load employee list
-        async function loadEmployees() {
-            const res = await fetch('http://127.0.0.1:8000/api/employees/', {
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
-            });
+    function renderTable(data) {
+      const tbody = document.querySelector('#employeeTable tbody');
+      tbody.innerHTML = '';
+      data.forEach(emp => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${emp.id}</td>
+          <td>${emp.name}</td>
+          <td>${emp.email}</td>
+          <td>${emp.role}</td>
+          <td>${emp.salary}</td>
+          <td><button class="delete-btn" onclick="deleteEmployee(${emp.id})">Delete</button></td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
 
-            const data = await res.json();
-            const list = document.getElementById('employee-list');
-            list.innerHTML = '';
+    function addEmployee() {
+      const name = document.getElementById('name').value;
+      const email = document.getElementById('email').value;
+      const role = document.getElementById('role').value;
+      const salary = document.getElementById('salary').value;
 
-            if (Array.isArray(data)) {
-                data.forEach(emp => {
-                    const li = document.createElement('li');
-                    li.textContent = `${emp.name} - ${emp.role} - ₹${emp.salary}`;
-                    list.appendChild(li);
-                });
-            } else {
-                list.innerHTML = '<li>Failed to load employees</li>';
-            }
-        }
+      fetch('/api/employees/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, role, salary })
+      })
+      .then(res => res.json())
+      .then(() => {
+        alert("Employee added!");
+        loadEmployees();
+        document.getElementById('employee-form').reset();
+        document.getElementById('employee-form').style.display = 'none';
+      });
+    }
 
-        // ✅ Toggle List
-        function toggleList() {
-            const list = document.getElementById('employee-list');
-            if (list.style.display === 'none' || list.style.display === '') {
-                loadEmployees();
-                list.style.display = 'block';
-            } else {
-                list.style.display = 'none';
-            }
-        }
+    function filterEmployees() {
+      const query = document.getElementById('searchBox').value.toLowerCase();
+      const filtered = employees.filter(emp =>
+        Object.values(emp).join('').toLowerCase().includes(query)
+      );
+      renderTable(filtered);
+    }
 
-        // ✅ Logout
-        function logout() {
-            localStorage.removeItem('access');
-            localStorage.removeItem('refresh');
-            alert('Logged out ✅');
-            window.location.href = '/api/login-page/';
-        }
+    function deleteEmployee(id) {
+      fetch(`/api/employees/${id}/`, {
+        method: 'DELETE'
+      }).then(() => loadEmployees());
+    }
 
-        // ✅ Initial load check
-        if (!token) {
-            alert("Please login first. No access token found.");
-            window.location.href = '/api/login-page/';
-        }
-    </script>
+    function logout() {
+      alert("Logged out!");
+      window.location.href = '/login-page/';
+    }
+
+    loadEmployees();
+  </script>
 </body>
 </html>
